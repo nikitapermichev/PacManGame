@@ -2,5 +2,5 @@
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
   </Folder>
-  <Project Path="PacManGame.csproj" />
+  <Project Path="PacManGame.csproj" Id="01ac2a5b-a05c-46d0-8c0a-44783e91bc80" />
 </Solution>
