@@ -1,5 +1,4 @@
-﻿using PacManGame;
-using PacManGame.Models;
+﻿using PacManGame.Models;
 using PacManGame.Services;
 using System;
 using System.Drawing;
@@ -208,6 +207,24 @@ namespace PacManGame
                 "Сброс", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r == DialogResult.Yes)
                 ApplyDefaults();
+        }
+
+        private void InitializeComponent()
+        {
+            this.SuspendLayout();
+            // 
+            // SettingsForm
+            // 
+            this.ClientSize = new System.Drawing.Size(284, 261);
+            this.Name = "SettingsForm";
+            this.Load += new System.EventHandler(this.SettingsForm_Load);
+            this.ResumeLayout(false);
+
+        }
+
+        private void SettingsForm_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }
