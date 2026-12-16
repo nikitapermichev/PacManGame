@@ -63,10 +63,11 @@ namespace PacManGame
                 if (form.ShowDialog(this) == DialogResult.OK)
                 {
                     MessageBox.Show(this,
-                        string.Format("Выбран уровень: {0}.\nЗапуск игры — день 2.", form.SelectedLevelName),
+                        string.Format("Выбран уровень: {0}.\nЗапуск игры", form.SelectedLevelName),
                         "Новая игра", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     RefreshContinueButton();
                 }
+                
             }
         }
         /// <summary>Обработчик кнопки «Продолжить».</summary>

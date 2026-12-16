@@ -77,6 +77,7 @@ namespace PacManGame
                 TickFrequency = 10,
                 BackColor = Color.Black
             };
+
             _lblVolumeValue = new Label
             {
                 Left = 310,
@@ -88,6 +89,7 @@ namespace PacManGame
                 ForeColor = Color.Yellow,
                 TextAlign = ContentAlignment.MiddleCenter
             };
+
             _trkVolume.Scroll += (s, e) => _lblVolumeValue.Text = _trkVolume.Value.ToString();
 
             _btnSave = MakeButton("Сохранить", Color.FromArgb(0, 110, 0), 20, 300, 130);
@@ -105,6 +107,7 @@ namespace PacManGame
                 lbl2, _txtGhostSpeed,
                 lbl3, _trkVolume, _lblVolumeValue,
                 _btnSave, _btnCancel, _btnReset
+
             });
         }
 
@@ -164,6 +167,7 @@ namespace PacManGame
                 int volume = _trkVolume.Value;
 
                 var current = _saveService.LoadSettings("settings");
+
                 var settings = new GameSettings
                 {
                     PacmanSpeed = pacSpeed,
