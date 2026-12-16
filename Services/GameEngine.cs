@@ -26,7 +26,7 @@ namespace PacManGame.Services
         /// <summary>Сколько точек осталось съесть.</summary>
         public int PelletsRemaining { get; private set; }
 
-        /// <summary>Время с начала раунда (секунды) — используется для анимации.</summary>
+        /// <summary>Время с начала раунда (секунды) — для анимации.</summary>
         public double ElapsedSeconds { get; private set; }
 
         /// <summary>Буферизованное следующее направление Пакмана.</summary>
@@ -71,7 +71,7 @@ namespace PacManGame.Services
 
         /// <summary>
         /// Задаёт желаемое направление Пакмана.
-        /// Разворот назад применяется сразу, поворот — на ближайшем перекрёстке.
+        /// Разворот на 180° применяется сразу, поворот — на ближайшем перекрёстке.
         /// </summary>
         /// <param name="direction">Новое направление.</param>
         public void SetDirection(Direction direction)
@@ -79,7 +79,6 @@ namespace PacManGame.Services
             if (State != GameState.Playing) return;
             if (direction == Direction.None) return;
 
-            // Разворот на 180° можно делать сразу
             if (IsOpposite(Pacman.Direction, direction))
             {
                 Pacman.Direction = direction;
@@ -89,7 +88,6 @@ namespace PacManGame.Services
 
             NextDirection = direction;
 
-            // Если стоим — пробуем стартовать сразу
             if (Pacman.Direction == Direction.None &&
                 CanMoveFrom(Pacman.CellPosition, direction))
             {
@@ -98,18 +96,14 @@ namespace PacManGame.Services
             }
         }
 
-        /// <summary>
-        /// Переключает паузу.
-        /// </summary>
+        /// <summary>Переключает паузу.</summary>
         public void TogglePause()
         {
             if (State == GameState.Playing) State = GameState.Paused;
             else if (State == GameState.Paused) State = GameState.Playing;
         }
 
-        /// <summary>
-        /// Снимает одну жизнь; при нуле жизней ставит GameOver.
-        /// </summary>
+        /// <summary>Снимает одну жизнь; при нуле жизней ставит GameOver.</summary>
         public void LoseLife()
         {
             if (State != GameState.Playing && State != GameState.Paused) return;
@@ -166,35 +160,42 @@ namespace PacManGame.Services
                    (a == Direction.Right && b == Direction.Left);
         }
 
+        private static bool IsAtCenter(Entity e)
+        {
+            return Math.Abs(e.X - Math.Round(e.X)) < 0.0001 &&
+                   Math.Abs(e.Y - Math.Round(e.Y)) < 0.0001;
+        }
+
         private void UpdatePacmanMovement(double dt)
         {
-            if (Pacman.Direction == Direction.None)
-            {
-                if (NextDirection != Direction.None &&
-                    CanMoveFrom(Pacman.CellPosition, NextDirection))
-                {
-                    Pacman.Direction = NextDirection;
-                    NextDirection = Direction.None;
-                }
-                else
-                {
-                    return;
-                }
-            }
-
             double remaining = Pacman.Speed * dt;
 
-            while (remaining > 0.0001)
+            while (remaining > 0.000001)
             {
-                Position cell = Pacman.CellPosition;
-                double dx = Pacman.X - cell.X;
-                double dy = Pacman.Y - cell.Y;
-
-                // В центре клетки — выравниваем и проверяем поворот/стену
-                if (Math.Abs(dx) < 0.001 && Math.Abs(dy) < 0.001)
+                // Если стоим и нет направления — пробуем стартовать
+                if (Pacman.Direction == Direction.None)
                 {
-                    Pacman.X = cell.X;
-                    Pacman.Y = cell.Y;
+                    if (NextDirection != Direction.None &&
+                        CanMoveFrom(Pacman.CellPosition, NextDirection))
+                    {
+                        Pacman.Direction = NextDirection;
+                        NextDirection = Direction.None;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                // Выравнивание, если мы ровно в центре клетки
+                if (IsAtCenter(Pacman))
+                {
+                    int cx = (int)Math.Round(Pacman.X);
+                    int cy = (int)Math.Round(Pacman.Y);
+                    Pacman.X = cx;
+                    Pacman.Y = cy;
+
+                    Position cell = new Position(cx, cy);
 
                     if (NextDirection != Direction.None &&
                         CanMoveFrom(cell, NextDirection))
@@ -212,37 +213,47 @@ namespace PacManGame.Services
                     TryEatPellet(cell);
                 }
 
-                double distToCenter = GetDistanceToCenter(Pacman, cell);
-                double move = Math.Min(remaining, distToCenter);
+                // Расстояние до центра следующей клетки в текущем направлении
+                double dist;
+                switch (Pacman.Direction)
+                {
+                    case Direction.Right:
+                        dist = (Math.Floor(Pacman.X + 0.0001) + 1) - Pacman.X;
+                        break;
+                    case Direction.Left:
+                        dist = Pacman.X - (Math.Ceiling(Pacman.X - 0.0001) - 1);
+                        break;
+                    case Direction.Down:
+                        dist = (Math.Floor(Pacman.Y + 0.0001) + 1) - Pacman.Y;
+                        break;
+                    case Direction.Up:
+                        dist = Pacman.Y - (Math.Ceiling(Pacman.Y - 0.0001) - 1);
+                        break;
+                    default:
+                        dist = 0;
+                        break;
+                }
 
-                ApplyDirectionStep(Pacman, Pacman.Direction, move);
+                if (dist <= 0.000001)
+                {
+                    // Уже в центре, но направление не сменилось — выходим
+                    break;
+                }
+
+                double move = Math.Min(remaining, dist);
+
+                switch (Pacman.Direction)
+                {
+                    case Direction.Right: Pacman.X += move; break;
+                    case Direction.Left: Pacman.X -= move; break;
+                    case Direction.Down: Pacman.Y += move; break;
+                    case Direction.Up: Pacman.Y -= move; break;
+                }
+
                 remaining -= move;
 
-                if (move < distToCenter - 0.0001)
+                if (move < dist - 0.000001)
                     break; // не дошли до центра следующей клетки
-            }
-        }
-
-        private static double GetDistanceToCenter(Entity e, Position cell)
-        {
-            switch (e.Direction)
-            {
-                case Direction.Up: return Math.Abs(e.Y - (cell.Y - 1));
-                case Direction.Down: return Math.Abs((cell.Y + 1) - e.Y);
-                case Direction.Left: return Math.Abs(e.X - (cell.X - 1));
-                case Direction.Right: return Math.Abs((cell.X + 1) - e.X);
-                default: return 0;
-            }
-        }
-
-        private static void ApplyDirectionStep(Entity e, Direction d, double amount)
-        {
-            switch (d)
-            {
-                case Direction.Up: e.Y -= amount; break;
-                case Direction.Down: e.Y += amount; break;
-                case Direction.Left: e.X -= amount; break;
-                case Direction.Right: e.X += amount; break;
             }
         }
 
