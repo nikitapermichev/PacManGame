@@ -1,78 +1,260 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using PacManGame.Models;
 
 namespace PacManGame.Services
 {
     /// <summary>
-    /// Временная заглушка репозитория уровней для проверки работы форм.
-    /// Позже будет заменена на полноценную реализацию с моделями Level/LevelData.
+    /// Репозиторий игровых уровней. Загружает уровни из текстовых файлов *.txt
+    /// в папке Levels рядом с исполняемым файлом. Если папки или файлов нет —
+    /// автоматически создаёт 5 стандартных уровней.
     /// </summary>
     public class LevelRepository
     {
-        /// <summary>
-        /// Список уровней (заглушка из 5 тестовых элементов).
-        /// </summary>
-        public IReadOnlyList<LevelStub> Levels { get; private set; }
+        private readonly string _levelsDir;
+        private readonly List<LevelData> _levelDatas;
+        private readonly List<Level> _levels;
+        private readonly List<string> _loadErrors;
+
+        /// <summary>Готовые к игре разобранные уровни.</summary>
+        public IReadOnlyList<Level> Levels { get { return _levels; } }
+
+        /// <summary>Ошибки, возникшие при чтении файлов уровней.</summary>
+        public IReadOnlyList<string> LoadErrors { get { return _loadErrors; } }
+
+        /// <summary>Полный путь к папке с текстовыми файлами уровней.</summary>
+        public string LevelsDirectory { get { return _levelsDir; } }
 
         /// <summary>
-        /// Создаёт репозиторий с 5 тестовыми уровнями.
+        /// Создаёт репозиторий, загружает уровни из папки Levels.
         /// </summary>
         public LevelRepository()
         {
-            Levels = new List<LevelStub>
+            _levelsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Levels");
+            _levelDatas = new List<LevelData>();
+            _levels = new List<Level>();
+            _loadErrors = new List<string>();
+
+            EnsureDefaultFiles(_levelsDir);
+            LoadFromDirectory(_levelsDir);
+
+            if (_levels.Count == 0)
             {
-                CreateStub(0, "Classic 1", 13, 13, 66, 3, "(6,5)"),
-                CreateStub(1, "Classic 2", 13, 13, 64, 3, "(1,1)"),
-                CreateStub(2, "Classic 3", 13, 13, 68, 3, "(6,7)"),
-                CreateStub(3, "Classic 4", 13, 13, 62, 3, "(6,1)"),
-                CreateStub(4, "Classic 5", 13, 13, 60, 3, "(7,5)")
-            };
+                // Если все файлы оказались битыми — подстрахуемся встроенными уровнями
+                _levelDatas.Clear();
+                _levelDatas.AddRange(CreateDefaultLevelDatas());
+                _levels.AddRange(_levelDatas.Select(d => new Level(d)));
+                _loadErrors.Add("Все файлы уровней содержали ошибки. Загружены встроенные уровни по умолчанию.");
+            }
         }
 
-        private static LevelStub CreateStub(
-            int index, string name, int width, int height,
-            int pellets, int ghosts, string pacmanStart)
+        /// <summary>
+        /// Возвращает описания всех загруженных уровней.
+        /// </summary>
+        /// <returns>Список описаний уровней.</returns>
+        public List<LevelData> ExportLevels()
         {
-            var ghostList = new List<string>();
-            for (int i = 0; i < ghosts; i++)
-                ghostList.Add("G" + (i + 1));
+            return _levelDatas;
+        }
 
-            return new LevelStub
+        private void LoadFromDirectory(string dir)
+        {
+            _levelDatas.Clear();
+            _levels.Clear();
+            _loadErrors.Clear();
+
+            string[] files = Directory.GetFiles(dir, "*.txt")
+                                      .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                                      .ToArray();
+
+            int index = 0;
+            foreach (string file in files)
             {
-                Index = index,
+                try
+                {
+                    LevelData data = ReadLevelFile(file, index);
+                    Level level = new Level(data); // проверка корректности
+                    _levelDatas.Add(data);
+                    _levels.Add(level);
+                    index++;
+                }
+                catch (Exception ex)
+                {
+                    _loadErrors.Add(string.Format("{0}: {1}", Path.GetFileName(file), ex.Message));
+                }
+            }
+        }
+
+        private static LevelData ReadLevelFile(string file, int index)
+        {
+            string[] rawLines = File.ReadAllLines(file, Encoding.UTF8);
+            var rows = new List<string>();
+            string name = Path.GetFileNameWithoutExtension(file);
+
+            foreach (string raw in rawLines)
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.StartsWith(";")) continue;       // комментарий
+                if (line.StartsWith("Name=", StringComparison.OrdinalIgnoreCase))
+                {
+                    name = line.Substring(5).Trim();
+                    continue;
+                }
+                if (line.Length == 0) continue;           // пустая строка
+
+                rows.Add(line);
+            }
+
+            return new LevelData
+            {
                 Name = name,
-                Width = width,
-                Height = height,
-                TotalPellets = pellets,
-                GhostStarts = ghostList,
-                PacmanStart = pacmanStart
+                Index = index,
+                Rows = rows.ToArray()
             };
         }
-    }
 
-    /// <summary>
-    /// Упрощённая модель уровня для заглушки (используется только для отображения в списке).
-    /// </summary>
-    public class LevelStub
-    {
-        /// <summary>Порядковый номер уровня.</summary>
-        public int Index { get; set; }
+        private static void EnsureDefaultFiles(string dir)
+        {
+            try
+            {
+                if (!Directory.Exists(dir))
+                    Directory.CreateDirectory(dir);
 
-        /// <summary>Название уровня.</summary>
-        public string Name { get; set; }
+                string[] existing = Directory.GetFiles(dir, "*.txt");
+                if (existing.Length > 0)
+                    return;
 
-        /// <summary>Ширина сетки.</summary>
-        public int Width { get; set; }
+                var defaults = CreateDefaultLevelDatas();
+                var utf8NoBom = new UTF8Encoding(false);
 
-        /// <summary>Высота сетки.</summary>
-        public int Height { get; set; }
+                for (int i = 0; i < defaults.Count; i++)
+                {
+                    string path = Path.Combine(dir, string.Format("level{0}.txt", i + 1));
+                    var lines = new List<string>();
+                    lines.Add("Name=" + defaults[i].Name);
+                    lines.AddRange(defaults[i].Rows);
+                    File.WriteAllLines(path, lines, utf8NoBom);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("[LevelRepository] Не удалось создать файлы уровней: " + ex.Message);
+            }
+        }
 
-        /// <summary>Количество точек на уровне.</summary>
-        public int TotalPellets { get; set; }
-
-        /// <summary>Список стартовых позиций призраков.</summary>
-        public List<string> GhostStarts { get; set; }
-
-        /// <summary>Стартовая позиция Пакмана.</summary>
-        public string PacmanStart { get; set; }
+        private static List<LevelData> CreateDefaultLevelDatas()
+        {
+            return new List<LevelData>
+            {
+                new LevelData
+                {
+                    Name = "Classic 1",
+                    Index = 0,
+                    Rows = new[]
+                    {
+                        "#############",
+                        "#............#",
+                        "#.##.###.##.#",
+                        "#o........o.#",
+                        "#.##.#.#.##.#",
+                        "#....#P#....#",
+                        "#.##.#.#.##.#",
+                        "#o........o.#",
+                        "#.##.###.##.#",
+                        "#............#",
+                        "#...G.G.G...#",
+                        "#............#",
+                        "#############"
+                    }
+                },
+                new LevelData
+                {
+                    Name = "Classic 2",
+                    Index = 1,
+                    Rows = new[]
+                    {
+                        "#############",
+                        "#P..........#",
+                        "#.##.###.##.#",
+                        "#...........#",
+                        "#.##.#.#.##.#",
+                        "#....#.#....#",
+                        "#.##.#.#.##.#",
+                        "#o..........#",
+                        "#.##.###.##.#",
+                        "#...........#",
+                        "#G..G..G....#",
+                        "#...........#",
+                        "#############"
+                    }
+                },
+                new LevelData
+                {
+                    Name = "Classic 3",
+                    Index = 2,
+                    Rows = new[]
+                    {
+                        "#############",
+                        "#...........#",
+                        "#.###.#.###.#",
+                        "#o....#....o#",
+                        "#.###.#.###.#",
+                        "#...#...#...#",
+                        "#.#.#####.#.#",
+                        "#..G.GP.G...#",
+                        "#.###.#.###.#",
+                        "#o....#....o#",
+                        "#.###.#.###.#",
+                        "#...........#",
+                        "#############"
+                    }
+                },
+                new LevelData
+                {
+                    Name = "Classic 4",
+                    Index = 3,
+                    Rows = new[]
+                    {
+                        "#############",
+                        "#.....P.....#",
+                        "#.###.#.###.#",
+                        "#o#.......#o#",
+                        "#.#.#####.#.#",
+                        "#...#...#...#",
+                        "#.###.#.###.#",
+                        "#...G.G.G...#",
+                        "#.###.#.###.#",
+                        "#...#...#...#",
+                        "#.#.#####.#.#",
+                        "#o#.......#o#",
+                        "#############"
+                    }
+                },
+                new LevelData
+                {
+                    Name = "Classic 5",
+                    Index = 4,
+                    Rows = new[]
+                    {
+                        "#############",
+                        "#.....#.....#",
+                        "#.###.#.###.#",
+                        "#o#...#...#o#",
+                        "#.#.#.###.#.#",
+                        "#...#..P..#.#",
+                        "#.###.#.###.#",
+                        "#...G.G.G...#",
+                        "#.###.#.###.#",
+                        "#.#...#...#.#",
+                        "#o#.#.#.#.#o#",
+                        "#...........#",
+                        "#############"
+                    }
+                }
+            };
+        }
     }
 }

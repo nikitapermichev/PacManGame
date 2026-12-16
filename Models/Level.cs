@@ -1,8 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace PacManGame.Models
 {
@@ -35,9 +32,7 @@ namespace PacManGame.Models
         /// <summary>Общее количество точек на уровне.</summary>
         public int TotalPellets { get; private set; }
 
-        /// <summary>
-        /// Конструктор по умолчанию.
-        /// </summary>
+        /// <summary>Конструктор по умолчанию.</summary>
         public Level()
         {
             Name = string.Empty;
@@ -70,9 +65,14 @@ namespace PacManGame.Models
                 if (r.Length != Width)
                     throw new ArgumentException("Строки уровня разной длины.");
 
+            if (Width < 5 || Height < 5)
+                throw new ArgumentException("Уровень слишком маленький (минимум 5x5).");
+
             Cells = new CellType[Width, Height];
             GhostStarts.Clear();
             TotalPellets = 0;
+
+            bool hasPacman = false;
 
             for (int y = 0; y < Height; y++)
             {
@@ -81,17 +81,43 @@ namespace PacManGame.Models
                     char c = rows[y][x];
                     switch (c)
                     {
-                        case '#': Cells[x, y] = CellType.Wall; break;
-                        case '.': Cells[x, y] = CellType.Pellet; TotalPellets++; break;
-                        case 'o': Cells[x, y] = CellType.PowerPellet; TotalPellets++; break;
-                        case 'P': Cells[x, y] = CellType.Empty; PacmanStart = new Position(x, y); break;
-                        case 'G': Cells[x, y] = CellType.Empty; GhostStarts.Add(new Position(x, y)); break;
-                        case ' ': Cells[x, y] = CellType.Empty; break;
+                        case '#':
+                            Cells[x, y] = CellType.Wall;
+                            break;
+                        case '.':
+                            Cells[x, y] = CellType.Pellet;
+                            TotalPellets++;
+                            break;
+                        case 'o':
+                            Cells[x, y] = CellType.PowerPellet;
+                            TotalPellets++;
+                            break;
+                        case 'P':
+                            Cells[x, y] = CellType.Empty;
+                            PacmanStart = new Position(x, y);
+                            hasPacman = true;
+                            break;
+                        case 'G':
+                            Cells[x, y] = CellType.Empty;
+                            GhostStarts.Add(new Position(x, y));
+                            break;
+                        case ' ':
+                        case '-':
+                        case '_':
+                            Cells[x, y] = CellType.Empty;
+                            break;
                         default:
-                            throw new ArgumentException(string.Format("Неизвестный символ '{0}' в уровне.", c));
+                            throw new ArgumentException(
+                                string.Format("Неизвестный символ '{0}' в строке {1}, столбце {2}.", c, y + 1, x + 1));
                     }
                 }
             }
+
+            if (!hasPacman)
+                throw new ArgumentException("В уровне отсутствует старт Пакмана (символ 'P').");
+
+            if (GhostStarts.Count == 0)
+                throw new ArgumentException("В уровне отсутствует старт призрака (символ 'G').");
         }
 
         /// <summary>
@@ -106,17 +132,13 @@ namespace PacManGame.Models
             return Cells[x, y] == CellType.Wall;
         }
 
-        /// <summary>
-        /// Возвращает тип клетки.
-        /// </summary>
+        /// <summary>Возвращает тип клетки.</summary>
         /// <param name="x">Координата X.</param>
         /// <param name="y">Координата Y.</param>
         /// <returns>Тип клетки.</returns>
         public CellType GetCell(int x, int y) => Cells[x, y];
 
-        /// <summary>
-        /// Устанавливает тип клетки.
-        /// </summary>
+        /// <summary>Устанавливает тип клетки.</summary>
         /// <param name="x">Координата X.</param>
         /// <param name="y">Координата Y.</param>
         /// <param name="cellType">Новый тип клетки.</param>
