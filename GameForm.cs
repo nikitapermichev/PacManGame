@@ -10,7 +10,7 @@ namespace PacManGame
 {
     /// <summary>
     /// Игровая форма: таймер 60 FPS, управление (WASD/стрелки),
-    /// отрисовка лабиринта, точек и Пакмана.
+    /// отрисовка лабиринта, Пакмана и призраков.
     /// </summary>
     public partial class GameForm : Form
     {
@@ -24,9 +24,7 @@ namespace PacManGame
         private GameEngine _engine;
         private GameSettings _settings;
 
-        /// <summary>
-        /// Конструктор игровой формы.
-        /// </summary>
+        /// <summary>Конструктор игровой формы.</summary>
         public GameForm()
         {
             InitializeComponent();
@@ -35,10 +33,7 @@ namespace PacManGame
             _timer.Tick += Timer_Tick;
         }
 
-        /// <summary>
-        /// Гарантирует получение фокуса формой после показа окна,
-        /// чтобы клавиши не перехватывались кнопками.
-        /// </summary>
+        /// <summary>Переводит фокус с кнопок на форму после показа окна.</summary>
         /// <param name="e">Аргументы события.</param>
         protected override void OnShown(EventArgs e)
         {
@@ -54,11 +49,9 @@ namespace PacManGame
             Focus();
         }
 
-        /// <summary>
-        /// Перехватывает управляющие клавиши до того, как их обработают кнопки формы.
-        /// </summary>
+        /// <summary>Перехватывает управляющие клавиши до обработки кнопками формы.</summary>
         /// <param name="msg">Сообщение Windows.</param>
-        /// <param name="keyData">Нажатая клавиша с модификаторами.</param>
+        /// <param name="keyData">Нажатая клавиша.</param>
         /// <returns><c>true</c>, если клавиша обработана.</returns>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -84,33 +77,26 @@ namespace PacManGame
                 case Keys.Up:
                     _engine.SetDirection(Direction.Up);
                     return true;
-
                 case Keys.S:
                 case Keys.Down:
                     _engine.SetDirection(Direction.Down);
                     return true;
-
                 case Keys.A:
                 case Keys.Left:
                     _engine.SetDirection(Direction.Left);
                     return true;
-
                 case Keys.D:
                 case Keys.Right:
                     _engine.SetDirection(Direction.Right);
                     return true;
-
                 case Keys.Escape:
                     TogglePause();
                     return true;
-
                 case Keys.Enter:
                     if (_engine.State == GameState.Victory || _engine.State == GameState.GameOver)
                         Close();
                     return true;
-
                 case Keys.L:
-                    // Отладочная клавиша: потеря жизни (до добавления призраков)
                     _engine.LoseLife();
                     UpdateHud();
                     picCanvas.Invalidate();
@@ -158,7 +144,6 @@ namespace PacManGame
             UpdateHud();
 
             DropButtonFocus();
-
             _watch.Restart();
             _timer.Start();
             picCanvas.Invalidate();
@@ -303,6 +288,7 @@ namespace PacManGame
 
             DrawLevel(g);
             DrawPacman(g);
+            DrawGhosts(g);
         }
 
         private void DrawLevel(Graphics g)
@@ -379,6 +365,106 @@ namespace PacManGame
 
             using (var brush = new SolidBrush(Color.Black))
                 g.FillEllipse(brush, ex - 2, ey - 2, 4, 4);
+        }
+
+        private void DrawGhosts(Graphics g)
+        {
+            foreach (Ghost ghost in _engine.Ghosts)
+            {
+                float cx = (float)(ghost.X * CellSize + CellSize / 2.0);
+                float cy = (float)(ghost.Y * CellSize + CellSize / 2.0);
+                float r = CellSize / 2f - 2f;
+
+                Color bodyColor;
+                if (ghost.IsFrightened)
+                {
+                    if (_engine.FrightenedSecondsRemaining < 2.0 &&
+                        ((int)(_engine.ElapsedSeconds * 8) % 2 == 0))
+                    {
+                        bodyColor = Color.White;
+                    }
+                    else
+                    {
+                        bodyColor = Color.Blue;
+                    }
+                }
+                else
+                {
+                    switch (ghost.Type)
+                    {
+                        case GhostType.Chaser: bodyColor = Color.Red; break;
+                        case GhostType.Ambusher: bodyColor = Color.HotPink; break;
+                        default: bodyColor = Color.Cyan; break;
+                    }
+                }
+
+                using (var path = new GraphicsPath())
+                {
+                    float left = cx - r;
+                    float right = cx + r;
+                    float top = cy - r;
+                    float bottom = cy + r;
+
+                    path.AddLine(left, bottom, left, cy);
+                    path.AddArc(left, top, r * 2, r * 2, 180, 180);
+                    path.AddLine(right, cy, right, bottom);
+
+                    float step = (r * 2) / 4f;
+                    path.AddLine(right, bottom, right - step * 0.5f, bottom - r * 0.25f);
+                    path.AddLine(right - step * 0.5f, bottom - r * 0.25f, right - step, bottom);
+                    path.AddLine(right - step, bottom, right - step * 1.5f, bottom - r * 0.25f);
+                    path.AddLine(right - step * 1.5f, bottom - r * 0.25f, right - step * 2, bottom);
+                    path.AddLine(right - step * 2, bottom, right - step * 2.5f, bottom - r * 0.25f);
+                    path.AddLine(right - step * 2.5f, bottom - r * 0.25f, left, bottom);
+
+                    path.CloseFigure();
+
+                    using (var brush = new SolidBrush(bodyColor))
+                        g.FillPath(brush, path);
+                }
+
+                DrawGhostEyes(g, ghost, cx, cy, r);
+            }
+        }
+
+        private void DrawGhostEyes(Graphics g, Ghost ghost, float cx, float cy, float r)
+        {
+            float eyeY = cy - r * 0.2f;
+            float eyeOffsetX = r * 0.4f;
+            float eyeW = r * 0.55f;
+            float eyeH = r * 0.65f;
+
+            float lookX = 0f;
+            float lookY = 0f;
+
+            switch (ghost.Direction)
+            {
+                case Direction.Left: lookX = -1f; break;
+                case Direction.Right: lookX = 1f; break;
+                case Direction.Up: lookY = -1f; break;
+                case Direction.Down: lookY = 1f; break;
+            }
+
+            using (var whiteBrush = new SolidBrush(Color.White))
+            using (var pupilBrush = new SolidBrush(ghost.IsFrightened ? Color.Blue : Color.DarkBlue))
+            {
+                float leftEyeX = cx - eyeOffsetX - eyeW / 2f;
+                float rightEyeX = cx + eyeOffsetX - eyeW / 2f;
+                float eyeTop = eyeY - eyeH / 2f;
+
+                g.FillEllipse(whiteBrush, leftEyeX, eyeTop, eyeW, eyeH);
+                g.FillEllipse(whiteBrush, rightEyeX, eyeTop, eyeW, eyeH);
+
+                float pupilSize = eyeW * 0.5f;
+                float shift = ghost.IsFrightened ? 0f : r * 0.15f;
+
+                float pLeftX = leftEyeX + (eyeW - pupilSize) / 2f + lookX * shift;
+                float pRightX = rightEyeX + (eyeW - pupilSize) / 2f + lookX * shift;
+                float pY = eyeTop + (eyeH - pupilSize) / 2f + lookY * shift;
+
+                g.FillEllipse(pupilBrush, pLeftX, pY, pupilSize, pupilSize);
+                g.FillEllipse(pupilBrush, pRightX, pY, pupilSize, pupilSize);
+            }
         }
     }
 }

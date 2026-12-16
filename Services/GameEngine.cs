@@ -1,10 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
 using PacManGame.Models;
 
 namespace PacManGame.Services
 {
     /// <summary>
-    /// Игровой движок: движение Пакмана, сбор точек, счёт, жизни и состояния игры.
+    /// Игровой движок: Пакман, призраки, сбор точек, счёт, жизни и состояния игры.
     /// </summary>
     public class GameEngine
     {
@@ -26,13 +27,20 @@ namespace PacManGame.Services
         /// <summary>Сколько точек осталось съесть.</summary>
         public int PelletsRemaining { get; private set; }
 
-        /// <summary>Время с начала раунда (секунды) — для анимации.</summary>
+        /// <summary>Время с начала раунда (секунды) для анимации.</summary>
         public double ElapsedSeconds { get; private set; }
 
         /// <summary>Буферизованное следующее направление Пакмана.</summary>
         public Direction NextDirection { get; private set; }
 
+        /// <summary>Список призраков.</summary>
+        public IReadOnlyList<Ghost> Ghosts { get { return _ghostManager.Ghosts; } }
+
+        /// <summary>Оставшееся время режима испуга.</summary>
+        public double FrightenedSecondsRemaining { get { return _ghostManager.FrightenedSecondsRemaining; } }
+
         private readonly double _pacmanSpeedCells;
+        private readonly GhostManager _ghostManager;
 
         /// <summary>
         /// Создаёт движок для указанного уровня.
@@ -56,6 +64,8 @@ namespace PacManGame.Services
 
             PelletsRemaining = level.TotalPellets;
             ResetPacman();
+
+            _ghostManager = new GhostManager(level, settings);
         }
 
         /// <summary>
@@ -71,7 +81,6 @@ namespace PacManGame.Services
 
         /// <summary>
         /// Задаёт желаемое направление Пакмана.
-        /// Разворот на 180° применяется сразу, поворот — на ближайшем перекрёстке.
         /// </summary>
         /// <param name="direction">Новое направление.</param>
         public void SetDirection(Direction direction)
@@ -118,6 +127,7 @@ namespace PacManGame.Services
             {
                 State = GameState.Playing;
                 ResetPacman();
+                _ghostManager.ResetAll();
             }
         }
 
@@ -132,6 +142,19 @@ namespace PacManGame.Services
 
             ElapsedSeconds += deltaSeconds;
             UpdatePacmanMovement(deltaSeconds);
+
+            if (State != GameState.Playing)
+                return;
+
+            _ghostManager.Update(Level, Pacman, deltaSeconds);
+
+            int scoreDelta;
+            bool caught = _ghostManager.CheckCollisions(Pacman, out scoreDelta);
+            if (scoreDelta > 0)
+                Score += scoreDelta;
+
+            if (caught)
+                LoseLife();
         }
 
         /// <summary>
@@ -152,6 +175,10 @@ namespace PacManGame.Services
             }
         }
 
+        /// <summary>Проверяет, являются ли направления противоположными.</summary>
+        /// <param name="a">Первое направление.</param>
+        /// <param name="b">Второе направление.</param>
+        /// <returns><c>true</c>, если направления противоположны.</returns>
         private static bool IsOpposite(Direction a, Direction b)
         {
             return (a == Direction.Up && b == Direction.Down) ||
@@ -160,6 +187,9 @@ namespace PacManGame.Services
                    (a == Direction.Right && b == Direction.Left);
         }
 
+        /// <summary>Проверяет, находится ли сущность в центре клетки.</summary>
+        /// <param name="e">Сущность.</param>
+        /// <returns><c>true</c>, если координаты близки к целым.</returns>
         private static bool IsAtCenter(Entity e)
         {
             return Math.Abs(e.X - Math.Round(e.X)) < 0.0001 &&
@@ -172,7 +202,6 @@ namespace PacManGame.Services
 
             while (remaining > 0.000001)
             {
-                // Если стоим и нет направления — пробуем стартовать
                 if (Pacman.Direction == Direction.None)
                 {
                     if (NextDirection != Direction.None &&
@@ -187,7 +216,6 @@ namespace PacManGame.Services
                     }
                 }
 
-                // Выравнивание, если мы ровно в центре клетки
                 if (IsAtCenter(Pacman))
                 {
                     int cx = (int)Math.Round(Pacman.X);
@@ -213,32 +241,18 @@ namespace PacManGame.Services
                     TryEatPellet(cell);
                 }
 
-                // Расстояние до центра следующей клетки в текущем направлении
                 double dist;
                 switch (Pacman.Direction)
                 {
-                    case Direction.Right:
-                        dist = (Math.Floor(Pacman.X + 0.0001) + 1) - Pacman.X;
-                        break;
-                    case Direction.Left:
-                        dist = Pacman.X - (Math.Ceiling(Pacman.X - 0.0001) - 1);
-                        break;
-                    case Direction.Down:
-                        dist = (Math.Floor(Pacman.Y + 0.0001) + 1) - Pacman.Y;
-                        break;
-                    case Direction.Up:
-                        dist = Pacman.Y - (Math.Ceiling(Pacman.Y - 0.0001) - 1);
-                        break;
-                    default:
-                        dist = 0;
-                        break;
+                    case Direction.Right: dist = (Math.Floor(Pacman.X + 0.0001) + 1) - Pacman.X; break;
+                    case Direction.Left: dist = Pacman.X - (Math.Ceiling(Pacman.X - 0.0001) - 1); break;
+                    case Direction.Down: dist = (Math.Floor(Pacman.Y + 0.0001) + 1) - Pacman.Y; break;
+                    case Direction.Up: dist = Pacman.Y - (Math.Ceiling(Pacman.Y - 0.0001) - 1); break;
+                    default: dist = 0; break;
                 }
 
                 if (dist <= 0.000001)
-                {
-                    // Уже в центре, но направление не сменилось — выходим
                     break;
-                }
 
                 double move = Math.Min(remaining, dist);
 
@@ -253,7 +267,7 @@ namespace PacManGame.Services
                 remaining -= move;
 
                 if (move < dist - 0.000001)
-                    break; // не дошли до центра следующей клетки
+                    break;
             }
         }
 
@@ -277,6 +291,7 @@ namespace PacManGame.Services
                 Level.SetCell(cell.X, cell.Y, CellType.Empty);
                 PelletsRemaining--;
                 Score += 50;
+                _ghostManager.StartFrightened();
             }
 
             if (PelletsRemaining <= 0)
