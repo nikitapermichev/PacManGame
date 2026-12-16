@@ -62,31 +62,39 @@ namespace PacManGame
             {
                 if (form.ShowDialog(this) == DialogResult.OK)
                 {
-                    MessageBox.Show(this,
-                        string.Format("Выбран уровень: {0}.\nЗапуск игры", form.SelectedLevelName),
-                        "Новая игра", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    int levelIndex = _saveService.LoadSettings("settings").CurrentLevelIndex;
+
+                    using (var game = new GameForm())
+                    {
+                        game.StartLevel(levelIndex, false);
+                        game.ShowDialog(this);
+                    }
+
                     RefreshContinueButton();
                 }
-                
             }
         }
+
         /// <summary>Обработчик кнопки «Продолжить».</summary>
         private void btnContinue_Click(object sender, EventArgs e)
         {
             try
             {
                 var progress = _saveService.LoadProgress("progress");
-                MessageBox.Show(this,
-                    string.Format("Продолжение: уровень {0}, счёт {1}, жизней {2}.",
-                        progress.CurrentLevelIndex + 1, progress.Score, progress.Lives),
-                    "Продолжить", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                using (var game = new GameForm())
+                {
+                    game.StartLevel(progress.CurrentLevelIndex, true);
+                    game.ShowDialog(this);
+                }
+
+                RefreshContinueButton();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Ошибка загрузки: " + ex.Message,
                     "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-
         }
 
         /// <summary>Обработчик кнопки «Настройки».</summary>
@@ -102,6 +110,11 @@ namespace PacManGame
         private void btnExit_Click(object sender, EventArgs e)
         {
             Close();
+        }
+
+        private void Form1_Load_1(object sender, EventArgs e)
+        {
+
         }
     }
 }
