@@ -25,19 +25,20 @@
             // 
             // lstLevels
             // 
-            this.lstLevels.BackColor = System.Drawing.Color.FromArgb(20, 20, 20);
+            this.lstLevels.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(20)))), ((int)(((byte)(20)))));
             this.lstLevels.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lstLevels.Font = new System.Drawing.Font("Segoe UI", 12F);
             this.lstLevels.ForeColor = System.Drawing.Color.Yellow;
+            this.lstLevels.ItemHeight = 21;
             this.lstLevels.Location = new System.Drawing.Point(20, 20);
             this.lstLevels.Name = "lstLevels";
-            this.lstLevels.Size = new System.Drawing.Size(240, 350);
+            this.lstLevels.Size = new System.Drawing.Size(240, 338);
             this.lstLevels.TabIndex = 0;
             this.lstLevels.SelectedIndexChanged += new System.EventHandler(this.lstLevels_SelectedIndexChanged);
             // 
             // lblInfo
             // 
-            this.lblInfo.BackColor = System.Drawing.Color.FromArgb(20, 20, 20);
+            this.lblInfo.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(20)))), ((int)(((byte)(20)))), ((int)(((byte)(20)))));
             this.lblInfo.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.lblInfo.Font = new System.Drawing.Font("Consolas", 11F);
             this.lblInfo.ForeColor = System.Drawing.Color.LightGray;
@@ -49,7 +50,7 @@
             // 
             // btnStart
             // 
-            this.btnStart.BackColor = System.Drawing.Color.FromArgb(0, 110, 0);
+            this.btnStart.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(110)))), ((int)(((byte)(0)))));
             this.btnStart.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnStart.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnStart.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
@@ -64,7 +65,7 @@
             // 
             // btnBack
             // 
-            this.btnBack.BackColor = System.Drawing.Color.FromArgb(110, 0, 0);
+            this.btnBack.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(110)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.btnBack.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnBack.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnBack.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
@@ -93,7 +94,9 @@
             this.Name = "LevelSelectForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Выбор уровня";
+            this.Load += new System.EventHandler(this.LevelSelectForm_Load);
             this.ResumeLayout(false);
+
         }
 
         #endregion

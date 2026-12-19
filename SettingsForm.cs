@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using PacManGame.Models;
@@ -7,7 +8,7 @@ using PacManGame.Services;
 namespace PacManGame
 {
     /// <summary>
-    /// Диалог настроек игры.
+    /// Диалог настроек игры (стилизованный).
     /// </summary>
     public partial class SettingsForm : Form
     {
@@ -17,8 +18,71 @@ namespace PacManGame
         public SettingsForm()
         {
             InitializeComponent();
+            StyleUi();
             LoadSettings();
             trkVolume.Scroll += (s, e) => lblVolumeValue.Text = trkVolume.Value.ToString();
+        }
+
+        private void StyleUi()
+        {
+            BackColor = Color.FromArgb(8, 10, 30);
+            ForeColor = Color.White;
+
+            foreach (var lbl in new[] { lblPacSpeed, lblGhostSpeed, lblGhostCount, lblVolume })
+            {
+                if (lbl == null) continue;
+                lbl.ForeColor = Color.FromArgb(180, 200, 255);
+                lbl.Font = new Font("Segoe UI", 10.5F, FontStyle.Regular);
+            }
+
+            foreach (var tb in new[] { txtPacmanSpeed, txtGhostSpeed })
+            {
+                if (tb == null) continue;
+                tb.BackColor = Color.FromArgb(20, 24, 60);
+                tb.ForeColor = Color.FromArgb(255, 230, 60);
+                tb.BorderStyle = BorderStyle.FixedSingle;
+                tb.Font = new Font("Consolas", 12F, FontStyle.Bold);
+            }
+
+            if (numGhostCount != null)
+            {
+                numGhostCount.BackColor = Color.FromArgb(20, 24, 60);
+                numGhostCount.ForeColor = Color.FromArgb(255, 230, 60);
+                numGhostCount.Font = new Font("Consolas", 12F, FontStyle.Bold);
+            }
+
+            if (trkVolume != null)
+                trkVolume.BackColor = Color.FromArgb(8, 10, 30);
+
+            if (lblVolumeValue != null)
+            {
+                lblVolumeValue.ForeColor = Color.FromArgb(255, 230, 60);
+                lblVolumeValue.Font = new Font("Consolas", 14F, FontStyle.Bold);
+            }
+
+            StyleButton(btnSave, Color.FromArgb(20, 110, 40));
+            StyleButton(btnCancel, Color.FromArgb(110, 25, 25));
+            StyleButton(btnReset, Color.FromArgb(45, 45, 65));
+        }
+
+        private void StyleButton(Button btn, Color back)
+        {
+            if (btn == null) return;
+
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(
+                Math.Min(255, back.R + 30),
+                Math.Min(255, back.G + 30),
+                Math.Min(255, back.B + 30));
+            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(
+                Math.Max(0, back.R - 20),
+                Math.Max(0, back.G - 20),
+                Math.Max(0, back.B - 20));
+            btn.BackColor = back;
+            btn.ForeColor = Color.White;
+            btn.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            btn.Cursor = Cursors.Hand;
         }
 
         private void LoadSettings()
@@ -109,6 +173,11 @@ namespace PacManGame
             var r = MessageBox.Show(this, "Сбросить настройки к значениям по умолчанию?",
                 "Сброс", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (r == DialogResult.Yes) ApplyDefaults();
+        }
+
+        private void SettingsForm_Load(object sender, EventArgs e)
+        {
+            // Обработчик оставлен для совместимости с дизайнером.
         }
     }
 }

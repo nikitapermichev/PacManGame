@@ -28,7 +28,7 @@ namespace PacManGame.Services
                 if (!File.Exists(bgmLegacy)) WriteWav(bgmLegacy, samples);
             }
 
-            CreateIfMissing(Path.Combine(soundsDir, "siren.wav"), BuildSiren);
+            //CreateIfMissing(Path.Combine(soundsDir, "siren.wav"), BuildSiren);
             CreateIfMissing(Path.Combine(soundsDir, "eat.wav"), BuildEat);
             CreateIfMissing(Path.Combine(soundsDir, "powerup.wav"), BuildPowerUp);
             CreateIfMissing(Path.Combine(soundsDir, "eat_ghost.wav"), BuildEatGhost);

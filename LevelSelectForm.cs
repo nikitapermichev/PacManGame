@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 using PacManGame.Models;
 using PacManGame.Services;
@@ -7,9 +8,9 @@ using PacManGame.Services;
 namespace PacManGame
 {
     /// <summary>
-    /// Диалог выбора уровня для новой игры.
+    /// Диалог выбора уровня для новой игры (стилизованный).
     /// </summary>
-    public partial class LevelSelectForm : Form
+    public partial class    LevelSelectForm : Form
     {
         private readonly LevelRepository _repo = new LevelRepository();
         private readonly SaveService _saveService = new SaveService();
@@ -21,7 +22,53 @@ namespace PacManGame
         public LevelSelectForm()
         {
             InitializeComponent();
+            StyleUi();
             PopulateLevels();
+        }
+
+        private void StyleUi()
+        {
+            BackColor = Color.FromArgb(8, 10, 30);
+            ForeColor = Color.White;
+
+            if (lstLevels != null)
+            {
+                lstLevels.BackColor = Color.FromArgb(16, 20, 48);
+                lstLevels.ForeColor = Color.FromArgb(255, 230, 60);
+                lstLevels.BorderStyle = BorderStyle.FixedSingle;
+                lstLevels.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            }
+
+            if (lblInfo != null)
+            {
+                lblInfo.BackColor = Color.FromArgb(16, 20, 48);
+                lblInfo.ForeColor = Color.FromArgb(200, 220, 255);
+                lblInfo.BorderStyle = BorderStyle.FixedSingle;
+                lblInfo.Font = new Font("Consolas", 11F);
+            }
+
+            StyleButton(btnStart, Color.FromArgb(20, 110, 40));
+            StyleButton(btnBack, Color.FromArgb(110, 25, 25));
+        }
+
+        private void StyleButton(Button btn, Color back)
+        {
+            if (btn == null) return;
+
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(
+                Math.Min(255, back.R + 30),
+                Math.Min(255, back.G + 30),
+                Math.Min(255, back.B + 30));
+            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(
+                Math.Max(0, back.R - 20),
+                Math.Max(0, back.G - 20),
+                Math.Max(0, back.B - 20));
+            btn.BackColor = back;
+            btn.ForeColor = Color.White;
+            btn.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            btn.Cursor = Cursors.Hand;
         }
 
         private void PopulateLevels()
@@ -75,11 +122,16 @@ namespace PacManGame
                     CurrentLevelIndex = idx,
                     LastGameWon = false,
                     SelectedSkinId = string.IsNullOrEmpty(existing.SelectedSkinId)
-                        ? "verity"
-                        : existing.SelectedSkinId,
+        ? "verity"
+        : existing.SelectedSkinId,
                     UnlockedSkins = existing.UnlockedSkins != null && existing.UnlockedSkins.Count > 0
-                        ? new List<string>(existing.UnlockedSkins)
-                        : new List<string> { "verity" }
+        ? new List<string>(existing.UnlockedSkins)
+        : new List<string> { "verity" },
+                    PelletsRemaining = -1,
+                    PacmanX = -1,
+                    PacmanY = -1,
+                    PacmanDirection = 0,
+                    EatenCells = new List<string>()
                 };
 
                 if (!progress.UnlockedSkins.Contains("verity"))
@@ -108,6 +160,11 @@ namespace PacManGame
         {
             DialogResult = DialogResult.Cancel;
             Close();
+        }
+
+        private void LevelSelectForm_Load(object sender, EventArgs e)
+        {
+            // Обработчик оставлен для совместимости с дизайнером.
         }
     }
 }

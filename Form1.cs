@@ -13,9 +13,7 @@ namespace PacManGame
     public partial class Form1 : Form
     {
         private readonly SaveService _saveService = new SaveService();
-
         private Bitmap _backgroundBitmap;
-        private Button _hoveredButton;
 
         /// <summary>Конструктор меню.</summary>
         public Form1()
@@ -28,40 +26,29 @@ namespace PacManGame
                      ControlStyles.ResizeRedraw, true);
 
             RefreshContinueButton();
-            ApplyButtonStyles();
+            StyleButtons();
             LayoutMenu();
         }
 
-        private void ApplyButtonStyles()
+        private void StyleButtons()
         {
             foreach (var btn in new[] { btnNewGame, btnContinue, btnSettings, btnInventory, btnExit })
             {
                 if (btn == null) continue;
 
+                btn.FlatStyle = FlatStyle.Flat;
                 btn.FlatAppearance.BorderSize = 0;
-                btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(40, 50, 150);
-                btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(20, 25, 90);
-                btn.BackColor = Color.FromArgb(15, 20, 70);
+                btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(50, 70, 180);
+                btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(25, 35, 90);
+                btn.BackColor = Color.FromArgb(18, 24, 80);
                 btn.ForeColor = Color.FromArgb(255, 225, 60);
                 btn.Cursor = Cursors.Hand;
                 btn.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
-
-                btn.MouseEnter += (s, e) =>
-                {
-                    _hoveredButton = (Button)s;
-                    Invalidate();
-                };
-                btn.MouseLeave += (s, e) =>
-                {
-                    _hoveredButton = null;
-                    Invalidate();
-                };
             }
 
-            // Особый цвет для «Продолжить» (акцент) и «Выход» (тревожный)
-            btnContinue.BackColor = Color.FromArgb(20, 90, 40);
+            btnContinue.BackColor = Color.FromArgb(20, 95, 45);
             btnContinue.ForeColor = Color.White;
-            btnExit.BackColor = Color.FromArgb(90, 20, 20);
+            btnExit.BackColor = Color.FromArgb(95, 20, 20);
             btnExit.ForeColor = Color.White;
         }
 
@@ -90,10 +77,9 @@ namespace PacManGame
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
 
-                // Вертикальный градиент
                 using (var bg = new LinearGradientBrush(
                     new Rectangle(0, 0, w, h),
-                    Color.FromArgb(8, 10, 30),
+                    Color.FromArgb(8, 12, 36),
                     Color.FromArgb(2, 2, 10),
                     LinearGradientMode.Vertical))
                 {
@@ -101,7 +87,6 @@ namespace PacManGame
                     g.FillRectangle(bg, 0, 0, w, h);
                 }
 
-                // Сетка
                 using (var gridPen = new Pen(Color.FromArgb(18, 40, 90), 1))
                 {
                     for (int x = 0; x < w; x += 40)
@@ -110,7 +95,6 @@ namespace PacManGame
                         g.DrawLine(gridPen, 0, y, w, y);
                 }
 
-                // Звёзды
                 var rnd = new Random(1337);
                 for (int i = 0; i < 120; i++)
                 {
@@ -135,17 +119,16 @@ namespace PacManGame
             else
                 RebuildBackground();
 
-            // Тень/неон под заголовком
             string title = "PAC-MAN";
             using (var font = new Font("Segoe UI", 56F, FontStyle.Bold))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center })
             {
                 float y = 20f;
-                using (var shadowBrush = new SolidBrush(Color.FromArgb(120, 0, 0, 0)))
+                using (var shadowBrush = new SolidBrush(Color.FromArgb(140, 0, 0, 0)))
                     e.Graphics.DrawString(title, font, shadowBrush,
                         new RectangleF(0, y + 4, ClientSize.Width, 120), sf);
 
-                using (var glowBrush = new SolidBrush(Color.FromArgb(70, 255, 220, 0)))
+                using (var glowBrush = new SolidBrush(Color.FromArgb(80, 255, 220, 0)))
                     e.Graphics.DrawString(title, font, glowBrush,
                         new RectangleF(0, y + 2, ClientSize.Width, 120), sf);
 
@@ -165,10 +148,12 @@ namespace PacManGame
             lblTitle.Visible = false;
             lblProgress.Visible = true;
 
-            int statusW = Math.Min(460, Math.Max(280, w - 100));
+            int statusW = Math.Min(480, Math.Max(300, w - 100));
             int statusX = (w - statusW) / 2;
             lblProgress.Bounds = new Rectangle(statusX, 150, statusW, 32);
             lblProgress.TextAlign = ContentAlignment.MiddleCenter;
+            lblProgress.Font = new Font("Segoe UI", 10.5F, FontStyle.Regular);
+            lblProgress.ForeColor = Color.FromArgb(180, 200, 255);
 
             int btnW = Math.Min(420, Math.Max(240, w - 120));
             int btnH = 54;
@@ -192,7 +177,7 @@ namespace PacManGame
                 bool hasProgress = progress.Score > 0 || progress.CurrentLevelIndex > 0 || progress.Lives < 3;
                 btnContinue.Enabled = hasProgress;
                 lblProgress.Text = hasProgress
-                    ? string.Format("Сохранение:  уровень {0}   •   счёт {1}   •   жизней {2}",
+                    ? string.Format("Сохранение:   уровень {0}   •   счёт {1}   •   жизней {2}",
                         progress.CurrentLevelIndex + 1, progress.Score, progress.Lives)
                     : "Сохранений нет";
             }

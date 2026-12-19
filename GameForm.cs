@@ -142,7 +142,7 @@ namespace PacManGame
             _settings = _saveService.LoadSettings("settings");
             GameProgress savedProgress = _saveService.LoadProgress("progress");
             _selectedSkinId = string.IsNullOrEmpty(savedProgress.SelectedSkinId)
-                ? "classic" : savedProgress.SelectedSkinId;
+                ? "verity" : savedProgress.SelectedSkinId;
 
             int score = overrideScore.HasValue ? overrideScore.Value
                 : (continueProgress ? savedProgress.Score : 0);
@@ -157,6 +157,19 @@ namespace PacManGame
 
             _engine = new GameEngine(level, _settings, score, lives);
             _engine.SoundPlayed += OnGameSound;
+
+            if (continueProgress && savedProgress != null)
+            {
+                _engine.ImportEatenCells(savedProgress.EatenCells);
+
+                if (savedProgress.PacmanX >= 0 && savedProgress.PacmanY >= 0)
+                {
+                    _engine.RestorePacman(
+                        savedProgress.PacmanX,
+                        savedProgress.PacmanY,
+                        (Direction)savedProgress.PacmanDirection);
+                }
+            }
 
             try { _sound = new SoundManager(_settings.Volume); }
             catch (Exception ex) { Debug.WriteLine("[GameForm] Sound: " + ex); _sound = null; }
@@ -394,6 +407,14 @@ namespace PacManGame
                 existing.CurrentLevelIndex = savedIndex;
                 existing.LastGameWon = true;
                 existing.SelectedSkinId = _selectedSkinId;
+
+                // При победе уровень завершён — сбрасываем состояние поля
+                existing.PelletsRemaining = -1;
+                existing.PacmanX = -1;
+                existing.PacmanY = -1;
+                existing.PacmanDirection = 0;
+                existing.EatenCells = new System.Collections.Generic.List<string>();
+
                 _saveService.SaveProgress(existing, "progress");
             }
             catch (Exception ex) { Debug.WriteLine("[GameForm] Save victory: " + ex.Message); }
@@ -505,6 +526,13 @@ namespace PacManGame
                 existing.CurrentLevelIndex = _currentLevelIndex;
                 existing.LastGameWon = _engine.State == GameState.Victory;
                 existing.SelectedSkinId = _selectedSkinId;
+
+                existing.PelletsRemaining = _engine.PelletsRemaining;
+                existing.PacmanX = _engine.Pacman.X;
+                existing.PacmanY = _engine.Pacman.Y;
+                existing.PacmanDirection = (int)_engine.Pacman.Direction;
+                existing.EatenCells = _engine.ExportEatenCells();
+
                 _saveService.SaveProgress(existing, "progress");
             }
             catch (Exception ex) { Debug.WriteLine("[GameForm] Save: " + ex.Message); }

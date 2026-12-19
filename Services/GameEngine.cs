@@ -112,9 +112,7 @@ namespace PacManGame.Services
             else if (State == GameState.Paused) State = GameState.Playing;
         }
 
-        /// <summary>
-        /// Принудительно завершает уровень победой (для тестового пропуска).
-        /// </summary>
+        /// <summary>Принудительно завершает уровень победой.</summary>
         public void ForceVictory()
         {
             if (State == GameState.Victory || State == GameState.GameOver) return;
@@ -184,6 +182,39 @@ namespace PacManGame.Services
                 case Direction.Right: return !Level.IsWall(cell.X + 1, cell.Y);
                 default: return false;
             }
+        }
+
+        /// <summary>Возвращает список съеденных клеток для сохранения.</summary>
+        /// <returns>Список "x,y".</returns>
+        public List<string> ExportEatenCells()
+        {
+            return Level.ExportEatenCells();
+        }
+
+        /// <summary>Восстанавливает съеденные клетки из сохранения.</summary>
+        /// <param name="cells">Список "x,y".</param>
+        public void ImportEatenCells(IEnumerable<string> cells)
+        {
+            Level.ImportEatenCells(cells);
+            PelletsRemaining = Level.TotalPellets;
+
+            if (PelletsRemaining <= 0)
+            {
+                State = GameState.Victory;
+                RaiseSound(GameSound.Victory);
+            }
+        }
+
+        /// <summary>Восстанавливает позицию Пакмана.</summary>
+        /// <param name="x">Координата X.</param>
+        /// <param name="y">Координата Y.</param>
+        /// <param name="dir">Направление.</param>
+        public void RestorePacman(double x, double y, Direction dir)
+        {
+            Pacman.X = x;
+            Pacman.Y = y;
+            Pacman.Direction = dir;
+            NextDirection = Direction.None;
         }
 
         private static bool IsOpposite(Direction a, Direction b)
@@ -261,10 +292,6 @@ namespace PacManGame.Services
             }
         }
 
-        /// <summary>
-        /// Поедание точки/энергетика в клетке и проверка победы.
-        /// </summary>
-        /// <param name="cell">Клетка, в которой оказался Пакман.</param>
         private void TryEatPellet(Position cell)
         {
             if (cell.X < 0 || cell.X >= Level.Width || cell.Y < 0 || cell.Y >= Level.Height) return;
@@ -273,6 +300,7 @@ namespace PacManGame.Services
             if (c == CellType.Pellet)
             {
                 Level.SetCell(cell.X, cell.Y, CellType.Empty);
+                Level.MarkEaten(cell.X, cell.Y);
                 PelletsRemaining--;
                 Score += 10;
                 RaiseSound(GameSound.Pellet);
@@ -280,6 +308,7 @@ namespace PacManGame.Services
             else if (c == CellType.PowerPellet)
             {
                 Level.SetCell(cell.X, cell.Y, CellType.Empty);
+                Level.MarkEaten(cell.X, cell.Y);
                 PelletsRemaining--;
                 Score += 50;
                 _ghostManager.StartFrightened();

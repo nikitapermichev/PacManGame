@@ -21,12 +21,11 @@ namespace PacManGame
     }
 
     /// <summary>
-    /// Диалог победы с рулеткой кейса.
+    /// Диалог победы с рулеткой кейса (стилизованный).
     /// </summary>
     public partial class VictoryDialog : Form
     {
         private readonly SaveService _saveService = new SaveService();
-        private readonly SkinRepository _skinRepo = new SkinRepository();
         private readonly Random _rng = new Random();
 
         private CaseRouletteControl _roulette;
@@ -44,6 +43,8 @@ namespace PacManGame
         {
             InitializeComponent();
 
+            StyleUi();
+
             Choice = VictoryChoice.Exit;
             lblSubtitle.Text = string.Format("Уровень {0} пройден!  •  Счёт: {1}", levelNumber, score);
 
@@ -58,6 +59,60 @@ namespace PacManGame
             _roulette.Visible = true;
             _roulette.SpinFinished += OnSpinFinished;
             roulettePanel.Controls.Add(_roulette);
+        }
+
+        private void StyleUi()
+        {
+            BackColor = Color.FromArgb(8, 10, 30);
+
+            if (lblTitle != null)
+            {
+                lblTitle.ForeColor = Color.FromArgb(255, 230, 50);
+                lblTitle.Font = new Font("Segoe UI", 26F, FontStyle.Bold);
+            }
+
+            if (lblSubtitle != null)
+            {
+                lblSubtitle.ForeColor = Color.FromArgb(180, 200, 255);
+                lblSubtitle.Font = new Font("Segoe UI", 11F);
+            }
+
+            if (lblCaseResult != null)
+            {
+                lblCaseResult.Font = new Font("Segoe UI", 11F);
+            }
+
+            if (roulettePanel != null)
+            {
+                roulettePanel.BackColor = Color.FromArgb(12, 12, 22);
+                roulettePanel.BorderStyle = BorderStyle.FixedSingle;
+            }
+
+            StyleButton(btnCase, Color.FromArgb(150, 95, 0), Color.FromArgb(255, 230, 60));
+            StyleButton(btnSpin, Color.FromArgb(150, 95, 0), Color.FromArgb(255, 230, 60));
+            StyleButton(btnNext, Color.FromArgb(20, 110, 40), Color.White);
+            StyleButton(btnRetry, Color.FromArgb(20, 30, 140), Color.FromArgb(255, 230, 60));
+            StyleButton(btnExit, Color.FromArgb(110, 25, 25), Color.White);
+        }
+
+        private void StyleButton(Button btn, Color back, Color fore)
+        {
+            if (btn == null) return;
+
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(
+                Math.Min(255, back.R + 30),
+                Math.Min(255, back.G + 30),
+                Math.Min(255, back.B + 30));
+            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(
+                Math.Max(0, back.R - 20),
+                Math.Max(0, back.G - 20),
+                Math.Max(0, back.B - 20));
+            btn.BackColor = back;
+            btn.ForeColor = fore;
+            btn.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            btn.Cursor = Cursors.Hand;
         }
 
         private void btnCase_Click(object sender, EventArgs e)
@@ -76,7 +131,7 @@ namespace PacManGame
         {
             btnSpin.Enabled = false;
             btnSpin.Text = "Крутим...";
-            _roulette.StartSpin(); // без заранее выбранного скина — рулетка сама выберет
+            _roulette.StartSpin();
         }
 
         private void OnSpinFinished(SkinInfo skin)
@@ -116,8 +171,6 @@ namespace PacManGame
 
             picCaseSkin.Visible = true;
             picCaseSkin.Invalidate();
-            // звук...
-        
 
             try
             {
@@ -141,7 +194,7 @@ namespace PacManGame
 
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(18, 18, 26));
+            g.Clear(Color.FromArgb(18, 18, 30));
 
             float cx = picCaseSkin.ClientSize.Width / 2f;
             float cy = picCaseSkin.ClientSize.Height / 2f;
@@ -169,6 +222,11 @@ namespace PacManGame
             Choice = VictoryChoice.Exit;
             DialogResult = DialogResult.Cancel;
             Close();
+        }
+
+        private void VictoryDialog_Load(object sender, EventArgs e)
+        {
+            // Обработчик оставлен для совместимости с дизайнером.
         }
     }
 }

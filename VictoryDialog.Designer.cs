@@ -36,6 +36,7 @@
             this.lblTitle.Location = new System.Drawing.Point(20, 18);
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Size = new System.Drawing.Size(580, 50);
+            this.lblTitle.TabIndex = 5;
             this.lblTitle.Text = "ПОБЕДА!";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
@@ -46,12 +47,13 @@
             this.lblSubtitle.Location = new System.Drawing.Point(20, 68);
             this.lblSubtitle.Name = "lblSubtitle";
             this.lblSubtitle.Size = new System.Drawing.Size(580, 25);
+            this.lblSubtitle.TabIndex = 6;
             this.lblSubtitle.Text = "Уровень 1 пройден! Счёт: 0";
             this.lblSubtitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // btnCase
             // 
-            this.btnCase.BackColor = System.Drawing.Color.FromArgb(150, 95, 0);
+            this.btnCase.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(150)))), ((int)(((byte)(95)))), ((int)(((byte)(0)))));
             this.btnCase.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnCase.FlatAppearance.BorderColor = System.Drawing.Color.Gold;
             this.btnCase.FlatAppearance.BorderSize = 2;
@@ -68,7 +70,7 @@
             // 
             // roulettePanel
             // 
-            this.roulettePanel.BackColor = System.Drawing.Color.FromArgb(12, 12, 18);
+            this.roulettePanel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(12)))), ((int)(((byte)(18)))));
             this.roulettePanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roulettePanel.Location = new System.Drawing.Point(20, 104);
             this.roulettePanel.Name = "roulettePanel";
@@ -78,12 +80,13 @@
             // 
             // picCaseSkin
             // 
-            this.picCaseSkin.BackColor = System.Drawing.Color.FromArgb(18, 18, 26);
+            this.picCaseSkin.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(18)))), ((int)(((byte)(18)))), ((int)(((byte)(26)))));
             this.picCaseSkin.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.picCaseSkin.Location = new System.Drawing.Point(20, 266);
             this.picCaseSkin.Name = "picCaseSkin";
             this.picCaseSkin.Size = new System.Drawing.Size(110, 110);
             this.picCaseSkin.TabIndex = 2;
+            this.picCaseSkin.TabStop = false;
             this.picCaseSkin.Visible = false;
             this.picCaseSkin.Paint += new System.Windows.Forms.PaintEventHandler(this.picCaseSkin_Paint);
             // 
@@ -99,7 +102,7 @@
             // 
             // btnSpin
             // 
-            this.btnSpin.BackColor = System.Drawing.Color.FromArgb(150, 95, 0);
+            this.btnSpin.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(150)))), ((int)(((byte)(95)))), ((int)(((byte)(0)))));
             this.btnSpin.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSpin.FlatAppearance.BorderColor = System.Drawing.Color.Gold;
             this.btnSpin.FlatAppearance.BorderSize = 2;
@@ -111,15 +114,15 @@
             this.btnSpin.Size = new System.Drawing.Size(300, 42);
             this.btnSpin.TabIndex = 4;
             this.btnSpin.Text = "Крутить рулетку";
+            this.btnSpin.UseVisualStyleBackColor = false;
             this.btnSpin.Visible = false;
             this.btnSpin.Click += new System.EventHandler(this.btnSpin_Click);
             // 
             // btnNext
             // 
-            this.btnNext.BackColor = System.Drawing.Color.FromArgb(0, 110, 0);
+            this.btnNext.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(110)))), ((int)(((byte)(0)))));
             this.btnNext.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnNext.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnNext.FlatAppearance.BorderSize = 1;
             this.btnNext.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNext.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnNext.ForeColor = System.Drawing.Color.White;
@@ -133,10 +136,9 @@
             // 
             // btnRetry
             // 
-            this.btnRetry.BackColor = System.Drawing.Color.FromArgb(0, 0, 120);
+            this.btnRetry.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(120)))));
             this.btnRetry.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnRetry.FlatAppearance.BorderColor = System.Drawing.Color.Yellow;
-            this.btnRetry.FlatAppearance.BorderSize = 1;
             this.btnRetry.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRetry.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnRetry.ForeColor = System.Drawing.Color.Yellow;
@@ -150,10 +152,9 @@
             // 
             // btnExit
             // 
-            this.btnExit.BackColor = System.Drawing.Color.FromArgb(120, 0, 0);
+            this.btnExit.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(120)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.btnExit.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnExit.FlatAppearance.BorderColor = System.Drawing.Color.White;
-            this.btnExit.FlatAppearance.BorderSize = 1;
             this.btnExit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExit.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
             this.btnExit.ForeColor = System.Drawing.Color.White;
@@ -169,7 +170,6 @@
             // 
             this.BackColor = System.Drawing.Color.Black;
             this.ClientSize = new System.Drawing.Size(620, 460);
-            // Порядок добавления: панель и кнопка рулетки — первыми, затем btnCase поверх
             this.Controls.Add(this.roulettePanel);
             this.Controls.Add(this.btnSpin);
             this.Controls.Add(this.btnCase);
@@ -186,8 +186,10 @@
             this.Name = "VictoryDialog";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Уровень пройден";
+            this.Load += new System.EventHandler(this.VictoryDialog_Load);
             ((System.ComponentModel.ISupportInitialize)(this.picCaseSkin)).EndInit();
             this.ResumeLayout(false);
+
         }
 
         #endregion
