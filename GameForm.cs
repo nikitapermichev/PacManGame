@@ -31,7 +31,7 @@ namespace PacManGame
         private bool _musicStarted;
         private int _logicalWidth;
         private int _logicalHeight;
-        private string _selectedSkinId = "classic";
+        private string _selectedSkinId = "verity";
 
         /// <summary>Конструктор.</summary>
         public GameForm()
@@ -206,7 +206,7 @@ namespace PacManGame
         }
 
         // ============================================================
-        // Лабиринт (детализированные стены)
+        // Лабиринт
         // ============================================================
 
         private void BuildMazeBitmap(Level level)
@@ -222,7 +222,6 @@ namespace PacManGame
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.FromArgb(4, 4, 12));
 
-                // Мягкая сетка
                 using (var gridPen = new Pen(Color.FromArgb(14, 18, 40), 1))
                 {
                     for (int x = 0; x <= level.Width; x++)
@@ -231,7 +230,6 @@ namespace PacManGame
                         g.DrawLine(gridPen, 0, y * CellSize, width, y * CellSize);
                 }
 
-                // Пыль/звёзды
                 var rnd = new Random(level.Width * 1000 + level.Height);
                 for (int i = 0; i < 120; i++)
                 {
@@ -262,31 +260,25 @@ namespace PacManGame
 
         private static void DrawWallCell(Graphics g, RectangleF rect)
         {
-            // Внешнее свечение
             using (var glowPen = new Pen(Color.FromArgb(40, 80, 255, 255), 2.5f))
                 g.DrawRoundedRectangle(glowPen, rect, 5f);
 
-            // Основная заливка
             using (var brush = new SolidBrush(Color.FromArgb(12, 24, 90)))
                 g.FillRoundedRectangle(brush, rect, 5f);
 
-            // Внешняя рамка
             using (var pen = new Pen(Color.FromArgb(80, 140, 255), 1.5f))
                 g.DrawRoundedRectangle(pen, rect, 5f);
 
-            // Внутренняя рамка
             RectangleF innerFrame = new RectangleF(
                 rect.X + 3.5f, rect.Y + 3.5f, rect.Width - 7, rect.Height - 7);
             using (var pen2 = new Pen(Color.FromArgb(55, 100, 200), 1f))
                 g.DrawRoundedRectangle(pen2, innerFrame, 3.5f);
 
-            // Верхний блик
             RectangleF highlight = new RectangleF(
                 rect.X + 3, rect.Y + 3, rect.Width - 6, rect.Height * 0.40f);
             using (var b = new SolidBrush(Color.FromArgb(30, 150, 200, 255)))
                 g.FillRoundedRectangle(b, highlight, 3f);
 
-            // «Заклёпки» по углам
             using (var rivet = new SolidBrush(Color.FromArgb(150, 190, 230, 255)))
             {
                 float p = 4f;
@@ -408,7 +400,6 @@ namespace PacManGame
                 existing.LastGameWon = true;
                 existing.SelectedSkinId = _selectedSkinId;
 
-                // При победе уровень завершён — сбрасываем состояние поля
                 existing.PelletsRemaining = -1;
                 existing.PacmanX = -1;
                 existing.PacmanY = -1;
@@ -489,13 +480,8 @@ namespace PacManGame
             }
             UpdateHud();
         }
-        /// <summary>
-        /// Тестовое мгновенное прохождение текущего уровня:
-        /// съедает все точки и переводит игру в состояние победы.
-        /// </summary>
-        /// <summary>
-        /// Тестовое мгновенное прохождение уровня (клавиша F9).
-        /// </summary>
+
+        /// <summary>Тестовое мгновенное прохождение уровня (клавиша F9).</summary>
         private void SkipLevelForTest()
         {
             if (_engine == null) return;
@@ -564,6 +550,7 @@ namespace PacManGame
             if (_mazeBitmap != null) g.DrawImage(_mazeBitmap, 0, 0);
 
             DrawPellets(g);
+            DrawTeleports(g);
             DrawPacman(g);
             DrawGhosts(g);
             DrawLivesIcons(g);
@@ -603,7 +590,6 @@ namespace PacManGame
                         bool blink = ((int)(t * 6) % 2) == 0;
                         Color core = blink ? Color.Gold : Color.Orange;
 
-                        // Лучи
                         using (var rayPen = new Pen(Color.FromArgb(90, core), 1.6f))
                         {
                             for (int k = 0; k < 6; k++)
@@ -627,6 +613,42 @@ namespace PacManGame
                     }
                 }
             }
+        }
+
+        private void DrawTeleports(Graphics g)
+        {
+            Level lvl = _engine.Level;
+            if (!lvl.HasTeleport) return;
+
+            DrawTeleportPortal(g, lvl.TeleportA, Color.Cyan, _engine.ElapsedSeconds);
+            DrawTeleportPortal(g, lvl.TeleportB, Color.Magenta, _engine.ElapsedSeconds);
+        }
+
+        private void DrawTeleportPortal(Graphics g, Position pos, Color color, double t)
+        {
+            float cx = pos.X * CellSize + CellSize / 2f;
+            float cy = pos.Y * CellSize + CellSize / 2f;
+            float r = CellSize * 0.38f;
+
+            using (var glow = new SolidBrush(Color.FromArgb(70, color)))
+                g.FillEllipse(glow, cx - r * 1.3f, cy - r * 1.3f, r * 2.6f, r * 2.6f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                float rr = r * (1f - i * 0.28f);
+                float alpha = 0.9f - i * 0.25f;
+                float angle = (float)(t * 180.0 + i * 60.0);
+
+                using (var pen = new Pen(Color.FromArgb((int)(255 * alpha), color), 2f))
+                {
+                    pen.DashStyle = DashStyle.Dash;
+                    pen.DashOffset = angle;
+                    g.DrawEllipse(pen, cx - rr, cy - rr, rr * 2, rr * 2);
+                }
+            }
+
+            using (var core = new SolidBrush(color))
+                g.FillEllipse(core, cx - r * 0.18f, cy - r * 0.18f, r * 0.36f, r * 0.36f);
         }
 
         private void DrawPacman(Graphics g)
@@ -667,15 +689,12 @@ namespace PacManGame
                     }
                 }
 
-                // Тень
                 using (var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
                     g.FillEllipse(shadow, cx - r + 2.5f, cy - r + 3f, r * 2, r * 2);
 
                 DrawGhostPath(g, cx, cy, r, bodyColor, _engine.ElapsedSeconds, frightened);
-
                 DrawGhostEyes(g, ghost, cx, cy, r);
 
-                // Блик
                 using (var hl = new SolidBrush(Color.FromArgb(70, 255, 255, 255)))
                     g.FillEllipse(hl, cx - r * 0.55f, cy - r * 0.75f, r * 0.55f, r * 0.35f);
             }
@@ -691,11 +710,9 @@ namespace PacManGame
                 float top = cy - r;
                 float bottom = cy + r;
 
-                // Верхняя полукруглая часть
                 path.AddArc(left, top, r * 2, r * 2, 180, 180);
                 path.AddLine(right, cy, right, bottom - 2f);
 
-                // Волнистая «юбочка»
                 int waves = 4;
                 float waveW = (r * 2) / waves;
                 float waveH = r * 0.32f;
@@ -709,8 +726,7 @@ namespace PacManGame
                     float midX = (x + nextX) / 2f;
                     float ctrlY = down ? bottom + phase : bottom - waveH + phase;
                     float endY = down ? bottom : bottom - waveH;
-                    path.AddBezier(
-                        x, bottom, midX, ctrlY, midX, ctrlY, nextX, endY);
+                    path.AddBezier(x, bottom, midX, ctrlY, midX, ctrlY, nextX, endY);
                     x = nextX;
                     down = !down;
                 }
@@ -762,7 +778,6 @@ namespace PacManGame
                 g.FillEllipse(pupilBrush, pLeftX, pY, pupilSize, pupilSize);
                 g.FillEllipse(pupilBrush, pRightX, pY, pupilSize, pupilSize);
 
-                // Блики в зрачках
                 using (var glint = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
                 {
                     g.FillEllipse(glint, pLeftX + pupilSize * 0.15f, pY + pupilSize * 0.10f,
@@ -772,7 +787,6 @@ namespace PacManGame
                 }
             }
 
-            // Испуг: рот-волна
             if (ghost.IsFrightened)
             {
                 using (var mouthPen = new Pen(Color.White, Math.Max(1.5f, r * 0.10f)))

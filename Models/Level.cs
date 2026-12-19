@@ -8,6 +8,21 @@ namespace PacManGame.Models
     /// </summary>
     public class Level
     {
+        /// <summary>Позиция телепорта A.</summary>
+        public Position TeleportA { get; private set; }
+
+        /// <summary>Позиция телепорта B.</summary>
+        public Position TeleportB { get; private set; }
+
+        /// <summary>Есть ли на уровне оба телепорта.</summary>
+        public bool HasTeleport
+        {
+            get { return _hasTeleportA && _hasTeleportB; }
+        }
+
+        private bool _hasTeleportA;
+        private bool _hasTeleportB;
+
         /// <summary>Название уровня.</summary>
         public string Name { get; set; }
 
@@ -42,6 +57,8 @@ namespace PacManGame.Models
             Cells = new CellType[0, 0];
             Eaten = new bool[0, 0];
             GhostStarts = new List<Position>();
+            _hasTeleportA = false;
+            _hasTeleportB = false;
         }
 
         /// <summary>
@@ -76,6 +93,8 @@ namespace PacManGame.Models
             Eaten = new bool[Width, Height];
             GhostStarts.Clear();
             TotalPellets = 0;
+            _hasTeleportA = false;
+            _hasTeleportB = false;
 
             bool hasPacman = false;
 
@@ -86,12 +105,41 @@ namespace PacManGame.Models
                     char c = rows[y][x];
                     switch (c)
                     {
-                        case '#': Cells[x, y] = CellType.Wall; break;
-                        case '.': Cells[x, y] = CellType.Pellet; TotalPellets++; break;
-                        case 'o': Cells[x, y] = CellType.PowerPellet; TotalPellets++; break;
-                        case 'P': Cells[x, y] = CellType.Empty; PacmanStart = new Position(x, y); hasPacman = true; break;
-                        case 'G': Cells[x, y] = CellType.Empty; GhostStarts.Add(new Position(x, y)); break;
-                        case ' ': case '-': case '_': Cells[x, y] = CellType.Empty; break;
+                        case '#':
+                            Cells[x, y] = CellType.Wall;
+                            break;
+                        case '.':
+                            Cells[x, y] = CellType.Pellet;
+                            TotalPellets++;
+                            break;
+                        case 'o':
+                            Cells[x, y] = CellType.PowerPellet;
+                            TotalPellets++;
+                            break;
+                        case 'P':
+                            Cells[x, y] = CellType.Empty;
+                            PacmanStart = new Position(x, y);
+                            hasPacman = true;
+                            break;
+                        case 'G':
+                            Cells[x, y] = CellType.Empty;
+                            GhostStarts.Add(new Position(x, y));
+                            break;
+                        case 'T':
+                            Cells[x, y] = CellType.Empty;
+                            TeleportA = new Position(x, y);
+                            _hasTeleportA = true;
+                            break;
+                        case 't':
+                            Cells[x, y] = CellType.Empty;
+                            TeleportB = new Position(x, y);
+                            _hasTeleportB = true;
+                            break;
+                        case ' ':
+                        case '-':
+                        case '_':
+                            Cells[x, y] = CellType.Empty;
+                            break;
                         default:
                             throw new ArgumentException(
                                 string.Format("Неизвестный символ '{0}' в строке {1}, столбце {2}.", c, y + 1, x + 1));
@@ -176,6 +224,33 @@ namespace PacManGame.Models
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Возвращает парную клетку телепорта, если указанная клетка — телепорт.
+        /// </summary>
+        /// <param name="cell">Клетка, в которую вошёл персонаж.</param>
+        /// <param name="target">Парная клетка телепорта.</param>
+        /// <returns><c>true</c>, если клетка является телепортом.</returns>
+        public bool TryGetTeleportTarget(Position cell, out Position target)
+        {
+            target = cell;
+
+            if (!HasTeleport) return false;
+
+            if (cell.Equals(TeleportA))
+            {
+                target = TeleportB;
+                return true;
+            }
+
+            if (cell.Equals(TeleportB))
+            {
+                target = TeleportA;
+                return true;
+            }
+
+            return false;
         }
     }
 }

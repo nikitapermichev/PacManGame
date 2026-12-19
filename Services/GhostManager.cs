@@ -136,6 +136,16 @@ namespace PacManGame.Services
                     ghost.X = cx; ghost.Y = cy;
 
                     Position cell = new Position(cx, cy);
+
+                    // Телепортация призрака
+                    Position tp;
+                    if (level.TryGetTeleportTarget(cell, out tp))
+                    {
+                        ghost.X = tp.X;
+                        ghost.Y = tp.Y;
+                        cell = tp;
+                    }
+
                     Direction chosen = ChooseDirection(level, ghost, pacman, cell);
                     if (chosen == Direction.None) break;
                     ghost.Direction = chosen;

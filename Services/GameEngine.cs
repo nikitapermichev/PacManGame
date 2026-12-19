@@ -263,7 +263,9 @@ namespace PacManGame.Services
                         Pacman.Direction = Direction.None;
                         break;
                     }
+
                     TryEatPellet(cell);
+                    TryTeleportPacman(cell);
                 }
 
                 double dist;
@@ -290,6 +292,22 @@ namespace PacManGame.Services
                 remaining -= move;
                 if (move < dist - 0.000001) break;
             }
+        }
+
+        /// <summary>
+        /// Если Пакман стоит в клетке телепорта, переносит его в парную клетку.
+        /// </summary>
+        /// <param name="cell">Клетка Пакмана.</param>
+        private void TryTeleportPacman(Position cell)
+        {
+            if (!Level.HasTeleport) return;
+
+            Position target;
+            if (!Level.TryGetTeleportTarget(cell, out target)) return;
+
+            Pacman.X = target.X;
+            Pacman.Y = target.Y;
+            NextDirection = Direction.None;
         }
 
         private void TryEatPellet(Position cell)
