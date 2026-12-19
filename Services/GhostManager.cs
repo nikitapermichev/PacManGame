@@ -5,8 +5,7 @@ using PacManGame.Models;
 namespace PacManGame.Services
 {
     /// <summary>
-    /// Менеджер призраков: инициализация, движение по сетке, выбор направления,
-    /// режим испуга и проверка столкновений с Пакманом.
+    /// Менеджер призраков: движение, поведение, испуг, коллизии.
     /// </summary>
     public class GhostManager
     {
@@ -18,24 +17,23 @@ namespace PacManGame.Services
         private readonly Random _rng = new Random();
 
         private readonly double _baseGhostSpeed;
+        private readonly int _ghostCount;
 
         private double _frightenedTimer;
         private double _startDelay;
 
-        /// <summary>Список всех призраков.</summary>
+        /// <summary>Все призраки.</summary>
         public IReadOnlyList<Ghost> Ghosts { get { return _ghosts; } }
 
-        /// <summary>Оставшееся время режима испуга в секундах.</summary>
+        /// <summary>Оставшееся время испуга.</summary>
         public double FrightenedSecondsRemaining { get { return _frightenedTimer; } }
 
-        /// <summary>Признак активного режима испуга.</summary>
+        /// <summary>Активен ли режим испуга.</summary>
         public bool IsFrightenedMode { get { return _frightenedTimer > 0; } }
 
-        /// <summary>
-        /// Создаёт менеджер призраков для указанного уровня и настроек.
-        /// </summary>
-        /// <param name="level">Текущий уровень.</param>
-        /// <param name="settings">Настройки игры.</param>
+        /// <summary>Создаёт менеджер.</summary>
+        /// <param name="level">Уровень.</param>
+        /// <param name="settings">Настройки.</param>
         public GhostManager(Level level, GameSettings settings)
         {
             if (level == null) throw new ArgumentNullException("level");
@@ -43,6 +41,11 @@ namespace PacManGame.Services
 
             double ghostMultiplier = Math.Max(0.5, Math.Min(2.0, settings.GhostSpeed));
             _baseGhostSpeed = 5.0 * ghostMultiplier;
+
+            int requested = settings.GhostCount;
+            if (requested < 1) requested = 1;
+            if (requested > 4) requested = 4;
+            _ghostCount = requested;
 
             _behaviors = new Dictionary<GhostType, IGhostBehavior>
             {
@@ -57,9 +60,11 @@ namespace PacManGame.Services
         private void CreateGhosts(Level level)
         {
             _ghosts.Clear();
+            if (level.GhostStarts == null || level.GhostStarts.Count == 0) return;
 
-            for (int i = 0; i < level.GhostStarts.Count; i++)
+            for (int i = 0; i < _ghostCount; i++)
             {
+                Position start = level.GhostStarts[i % level.GhostStarts.Count];
                 GhostType type;
                 switch (i % 3)
                 {
@@ -68,7 +73,7 @@ namespace PacManGame.Services
                     default: type = GhostType.Wanderer; break;
                 }
 
-                var ghost = new Ghost(level.GhostStarts[i], type);
+                var ghost = new Ghost(start, type);
                 ghost.Speed = _baseGhostSpeed;
                 _ghosts.Add(ghost);
             }
@@ -77,44 +82,30 @@ namespace PacManGame.Services
             _startDelay = StartDelaySeconds;
         }
 
-        /// <summary>
-        /// Сбрасывает всех призраков на стартовые позиции и снимает испуг.
-        /// </summary>
+        /// <summary>Сбрасывает призраков.</summary>
         public void ResetAll()
         {
-            foreach (Ghost g in _ghosts)
-                g.ResetToStart();
-
+            foreach (Ghost g in _ghosts) g.ResetToStart();
             _frightenedTimer = 0;
             _startDelay = StartDelaySeconds;
         }
 
-        /// <summary>
-        /// Включает режим испуга для всех призраков.
-        /// </summary>
-        /// <param name="seconds">Длительность испуга в секундах.</param>
+        /// <summary>Включает испуг.</summary>
+        /// <param name="seconds">Длительность.</param>
         public void StartFrightened(double seconds = FrightenedDurationDefault)
         {
             _frightenedTimer = Math.Max(_frightenedTimer, seconds);
-            foreach (Ghost g in _ghosts)
-                g.IsFrightened = true;
+            foreach (Ghost g in _ghosts) g.IsFrightened = true;
         }
 
-        /// <summary>
-        /// Обновляет движение всех призраков на заданный интервал времени.
-        /// </summary>
-        /// <param name="level">Текущий уровень.</param>
+        /// <summary>Обновляет призраков.</summary>
+        /// <param name="level">Уровень.</param>
         /// <param name="pacman">Пакман.</param>
-        /// <param name="dt">Прошедшее время в секундах.</param>
+        /// <param name="dt">Время.</param>
         public void Update(Level level, Entity pacman, double dt)
         {
             if (dt <= 0) return;
-
-            if (_startDelay > 0)
-            {
-                _startDelay -= dt;
-                return;
-            }
+            if (_startDelay > 0) { _startDelay -= dt; return; }
 
             if (_frightenedTimer > 0)
             {
@@ -122,8 +113,7 @@ namespace PacManGame.Services
                 if (_frightenedTimer <= 0)
                 {
                     _frightenedTimer = 0;
-                    foreach (Ghost g in _ghosts)
-                        g.IsFrightened = false;
+                    foreach (Ghost g in _ghosts) g.IsFrightened = false;
                 }
             }
 
@@ -135,7 +125,6 @@ namespace PacManGame.Services
         {
             double speed = _baseGhostSpeed * (ghost.IsFrightened ? 0.6 : 1.0);
             ghost.Speed = speed;
-
             double remaining = speed * dt;
 
             while (remaining > 0.000001)
@@ -144,22 +133,16 @@ namespace PacManGame.Services
                 {
                     int cx = (int)Math.Round(ghost.X);
                     int cy = (int)Math.Round(ghost.Y);
-                    ghost.X = cx;
-                    ghost.Y = cy;
+                    ghost.X = cx; ghost.Y = cy;
 
                     Position cell = new Position(cx, cy);
                     Direction chosen = ChooseDirection(level, ghost, pacman, cell);
-
-                    if (chosen == Direction.None)
-                        break;
-
+                    if (chosen == Direction.None) break;
                     ghost.Direction = chosen;
                 }
 
                 double dist = DistanceToNextCenter(ghost);
-                if (dist <= 0.000001)
-                    break;
-
+                if (dist <= 0.000001) break;
                 double move = Math.Min(remaining, dist);
 
                 switch (ghost.Direction)
@@ -168,103 +151,70 @@ namespace PacManGame.Services
                     case Direction.Left: ghost.X -= move; break;
                     case Direction.Down: ghost.Y += move; break;
                     case Direction.Up: ghost.Y -= move; break;
-                    default:
-                        return;
+                    default: return;
                 }
 
                 remaining -= move;
-
-                if (move < dist - 0.000001)
-                    break;
+                if (move < dist - 0.000001) break;
             }
         }
 
         private Direction ChooseDirection(Level level, Ghost ghost, Entity pacman, Position cell)
         {
             var allValid = new List<Direction>();
-
             if (!level.IsWall(cell.X, cell.Y - 1)) allValid.Add(Direction.Up);
             if (!level.IsWall(cell.X, cell.Y + 1)) allValid.Add(Direction.Down);
             if (!level.IsWall(cell.X - 1, cell.Y)) allValid.Add(Direction.Left);
             if (!level.IsWall(cell.X + 1, cell.Y)) allValid.Add(Direction.Right);
-
-            if (allValid.Count == 0)
-                return Direction.None;
+            if (allValid.Count == 0) return Direction.None;
 
             var available = new List<Direction>();
             Direction opposite = GetOpposite(ghost.Direction);
-
             foreach (Direction d in allValid)
             {
-                if (ghost.Direction != Direction.None && d == opposite)
-                    continue;
+                if (ghost.Direction != Direction.None && d == opposite) continue;
                 available.Add(d);
             }
+            if (available.Count == 0) available = allValid;
 
-            if (available.Count == 0)
-                available = allValid;
-
-            if (ghost.IsFrightened)
-            {
-                return available[_rng.Next(available.Count)];
-            }
+            if (ghost.IsFrightened) return available[_rng.Next(available.Count)];
 
             IGhostBehavior behavior;
             if (!_behaviors.TryGetValue(ghost.Type, out behavior))
                 behavior = _behaviors[GhostType.Wanderer];
-
             return behavior.ChooseDirection(level, ghost, pacman, available, _rng);
         }
 
-        /// <summary>
-        /// Проверяет столкновения призраков с Пакманом.
-        /// </summary>
+        /// <summary>Проверяет столкновения.</summary>
         /// <param name="pacman">Пакман.</param>
-        /// <param name="scoreDelta">Начисленные очки (за съеденных призраков).</param>
-        /// <returns><c>true</c>, если Пакман пойман обычным призраком.</returns>
+        /// <param name="scoreDelta">Очки за съеденных.</param>
+        /// <returns>true если пойман.</returns>
         public bool CheckCollisions(Entity pacman, out int scoreDelta)
         {
             scoreDelta = 0;
-
             for (int i = 0; i < _ghosts.Count; i++)
             {
                 Ghost g = _ghosts[i];
                 double dx = g.X - pacman.X;
                 double dy = g.Y - pacman.Y;
-
-                if (Math.Abs(dx) + Math.Abs(dy) > 0.75)
-                    continue;
+                if (Math.Abs(dx) + Math.Abs(dy) > 0.75) continue;
 
                 if (g.IsFrightened)
                 {
                     g.ResetToStart();
                     scoreDelta += 200;
                 }
-                else
-                {
-                    return true;
-                }
+                else return true;
             }
-
             return false;
         }
 
-        /// <summary>
-        /// Проверяет, находится ли сущность ровно в центре клетки.
-        /// </summary>
-        /// <param name="e">Сущность.</param>
-        /// <returns><c>true</c>, если координаты близки к целым.</returns>
         private static bool IsAtCenter(Entity e)
         {
             return Math.Abs(e.X - Math.Round(e.X)) < 0.001 &&
                    Math.Abs(e.Y - Math.Round(e.Y)) < 0.001;
         }
 
-        /// <summary>
-        /// Вычисляет расстояние до центра следующей клетки в текущем направлении движения.
-        /// </summary>
-        /// <param name="e">Сущность.</param>
-        /// <returns>Расстояние в клетках.</returns>
         private static double DistanceToNextCenter(Entity e)
         {
             switch (e.Direction)
@@ -277,11 +227,6 @@ namespace PacManGame.Services
             }
         }
 
-        /// <summary>
-        /// Возвращает противоположное направление.
-        /// </summary>
-        /// <param name="d">Исходное направление.</param>
-        /// <returns>Противоположное направление или None.</returns>
         private static Direction GetOpposite(Direction d)
         {
             switch (d)
