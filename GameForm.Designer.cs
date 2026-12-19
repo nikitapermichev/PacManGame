@@ -24,6 +24,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(GameForm));
             this.picCanvas = new System.Windows.Forms.PictureBox();
             this.lblScore = new System.Windows.Forms.Label();
             this.lblLives = new System.Windows.Forms.Label();
@@ -123,7 +124,7 @@
             // GameForm
             // 
             this.BackColor = System.Drawing.Color.Black;
-            this.ClientSize = new System.Drawing.Size(456, 550);
+            this.ClientSize = new System.Drawing.Size(544, 601);
             this.Controls.Add(this.lblState);
             this.Controls.Add(this.lblLevel);
             this.Controls.Add(this.lblLives);
@@ -131,9 +132,9 @@
             this.Controls.Add(this.btnExit);
             this.Controls.Add(this.btnPause);
             this.Controls.Add(this.picCanvas);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.KeyPreview = true;
-            this.MaximizeBox = true;
+            this.MinimumSize = new System.Drawing.Size(560, 640);
             this.Name = "GameForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Pac-Man";
@@ -143,10 +144,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.picCanvas)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.Sizable;
-            this.MaximizeBox = true;
-            this.MinimumSize = new System.Drawing.Size(560, 640);
-            this.WindowState = System.Windows.Forms.FormWindowState.Normal;
+
         }
 
         #endregion
