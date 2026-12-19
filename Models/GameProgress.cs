@@ -4,38 +4,38 @@ using System.Collections.Generic;
 namespace PacManGame.Models
 {
     /// <summary>
-    /// Сохраняемый прогресс игры: счёт, жизни, текущий уровень, результат и скины.
+    /// Сохраняемый прогресс игры.
     /// </summary>
     [Serializable]
     public class GameProgress
     {
-        /// <summary>Текущий набранный счёт.</summary>
+        /// <summary>Текущий счёт.</summary>
         public int Score { get; set; }
 
-        /// <summary>Количество оставшихся жизней Пакмана.</summary>
+        /// <summary>Количество жизней.</summary>
         public int Lives { get; set; }
 
-        /// <summary>Индекс текущего уровня (с 0).</summary>
+        /// <summary>Индекс текущего уровня.</summary>
         public int CurrentLevelIndex { get; set; }
 
-        /// <summary>Признак победы в последней игре.</summary>
+        /// <summary>Победа в последней игре.</summary>
         public bool LastGameWon { get; set; }
 
-        /// <summary>Идентификатор выбранного скина.</summary>
+        /// <summary>Выбранный скин.</summary>
         public string SelectedSkinId { get; set; }
 
-        /// <summary>Список открытых скинов.</summary>
+        /// <summary>Открытые скины.</summary>
         public List<string> UnlockedSkins { get; set; }
 
-        /// <summary>Создаёт прогресс со значениями по умолчанию.</summary>
+        /// <summary>Создаёт прогресс по умолчанию.</summary>
         public GameProgress()
         {
             Score = 0;
             Lives = 3;
             CurrentLevelIndex = 0;
             LastGameWon = false;
-            SelectedSkinId = "classic";
-            UnlockedSkins = new List<string> { "classic" };
+            SelectedSkinId = "verity";
+            UnlockedSkins = new List<string>();
         }
     }
 }

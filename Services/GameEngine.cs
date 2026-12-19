@@ -112,6 +112,18 @@ namespace PacManGame.Services
             else if (State == GameState.Paused) State = GameState.Playing;
         }
 
+        /// <summary>
+        /// Принудительно завершает уровень победой (для тестового пропуска).
+        /// </summary>
+        public void ForceVictory()
+        {
+            if (State == GameState.Victory || State == GameState.GameOver) return;
+
+            PelletsRemaining = 0;
+            State = GameState.Victory;
+            RaiseSound(GameSound.Victory);
+        }
+
         /// <summary>Минус жизнь.</summary>
         public void LoseLife()
         {
@@ -249,6 +261,10 @@ namespace PacManGame.Services
             }
         }
 
+        /// <summary>
+        /// Поедание точки/энергетика в клетке и проверка победы.
+        /// </summary>
+        /// <param name="cell">Клетка, в которой оказался Пакман.</param>
         private void TryEatPellet(Position cell)
         {
             if (cell.X < 0 || cell.X >= Level.Width || cell.Y < 0 || cell.Y >= Level.Height) return;
